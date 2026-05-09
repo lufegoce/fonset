@@ -1,0 +1,66 @@
+{
+  "name": "fonset-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "node bin/server.js",
+    "dev": "node ace serve --watch",
+    "build": "node ace build",
+    "lint": "eslint . --ext=.ts",
+    "format": "prettier --write .",
+    "type-check": "tsc --noEmit",
+    "test": "node ace test",
+    "test:coverage": "node ace test --coverage",
+    "migration:run": "node ace migration:run",
+    "migration:rollback": "node ace migration:rollback",
+    "db:seed": "node ace db:seed"
+  },
+  "imports": {
+    "#controllers/*": "./app/Controllers/*.js",
+    "#models/*": "./app/Models/*.js",
+    "#services/*": "./app/Services/*.js",
+    "#middleware/*": "./app/Middleware/*.js",
+    "#validators/*": "./app/Validators/*.js",
+    "#exceptions/*": "./app/Exceptions/*.js",
+    "#config/*": "./config/*.js",
+    "#database/*": "./database/*.js"
+  },
+  "dependencies": {
+    "@adonisjs/auth": "^9.3.0",
+    "@adonisjs/core": "^6.12.0",
+    "@adonisjs/cors": "^2.2.1",
+    "@adonisjs/lucid": "^21.3.0",
+    "@adonisjs/static": "^1.1.1",
+    "@vinejs/vine": "^2.1.0",
+    "bcrypt": "^5.1.1",
+    "exceljs": "^4.4.0",
+    "jsonwebtoken": "^9.0.2",
+    "luxon": "^3.5.0",
+    "multer": "^1.4.5-lts.1",
+    "pg": "^8.12.0",
+    "pino": "^9.3.2",
+    "rate-limiter-flexible": "^5.0.3"
+  },
+  "devDependencies": {
+    "@adonisjs/eslint-config": "^2.0.0",
+    "@adonisjs/prettier-config": "^1.4.0",
+    "@adonisjs/tsconfig": "^1.4.0",
+    "@japa/assert": "^3.0.0",
+    "@japa/api-client": "^2.0.3",
+    "@japa/runner": "^3.1.4",
+    "@types/bcrypt": "^5.0.2",
+    "@types/jsonwebtoken": "^9.0.6",
+    "@types/luxon": "^3.4.2",
+    "@types/multer": "^1.4.11",
+    "@types/node": "^22.0.0",
+    "eslint": "^9.0.0",
+    "prettier": "^3.3.3",
+    "typescript": "~5.5.0"
+  },
+  "eslintConfig": {
+    "extends": "@adonisjs/eslint-config/app"
+  },
+  "prettier": "@adonisjs/prettier-config"
+}

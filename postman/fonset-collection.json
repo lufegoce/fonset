@@ -1,0 +1,323 @@
+{
+  "info": {
+    "name": "FONSET API",
+    "description": "Colección Postman para la API REST del sistema FONSET — Secretaría de Seguridad, Alcaldía de Medellín.\n\nConforme a DE-GTIC-043 + OpenAPI 3.0.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{jwt_token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:3333/api/v1" },
+    { "key": "api_key", "value": "dev_api_key_secret" },
+    { "key": "jwt_token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const res = pm.response.json();",
+                "if (res.token) pm.collectionVariables.set('jwt_token', res.token);"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@fonset.medellin.gov.co\",\n  \"password\": \"Fonset2026*\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" }
+            ],
+            "url": { "raw": "{{base_url}}/auth/me", "host": ["{{base_url}}"], "path": ["auth", "me"] }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" }
+            ],
+            "url": { "raw": "{{base_url}}/auth/logout", "host": ["{{base_url}}"], "path": ["auth", "logout"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Proyectos",
+      "item": [
+        {
+          "name": "Listar proyectos",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/proyectos?page=1&limit=20",
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "estado", "value": "", "disabled": true },
+                { "key": "organismo", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear proyecto",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Dotación de equipos de cómputo 2026\",\n  \"organismoId\": 1,\n  \"vigenciaId\": 1,\n  \"comunas\": [1, 2, 3, 4],\n  \"lineasIds\": [2, 4],\n  \"bienesServicios\": [\n    {\n      \"categoria\": \"Tecnología\",\n      \"necesidadGeneral\": \"Equipo de cómputo\",\n      \"necesidadEspecifica\": \"Computador portátil estándar\",\n      \"valorUnitario\": 4500000,\n      \"cantidad\": 10\n    }\n  ],\n  \"repLegalAprobacion\": false\n}"
+            },
+            "url": { "raw": "{{base_url}}/proyectos", "host": ["{{base_url}}"], "path": ["proyectos"] }
+          }
+        },
+        {
+          "name": "Detalle proyecto",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" }
+            ],
+            "url": { "raw": "{{base_url}}/proyectos/1", "host": ["{{base_url}}"], "path": ["proyectos", "1"] }
+          }
+        },
+        {
+          "name": "Radicar proyecto",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" }
+            ],
+            "url": { "raw": "{{base_url}}/proyectos/1/radicar", "host": ["{{base_url}}"], "path": ["proyectos", "1", "radicar"] }
+          }
+        },
+        {
+          "name": "Timeline proyecto",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" }
+            ],
+            "url": { "raw": "{{base_url}}/proyectos/1/timeline", "host": ["{{base_url}}"], "path": ["proyectos", "1", "timeline"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Presupuesto",
+      "item": [
+        {
+          "name": "Dashboard presupuestal",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" }
+            ],
+            "url": { "raw": "{{base_url}}/presupuesto/dashboard", "host": ["{{base_url}}"], "path": ["presupuesto", "dashboard"] }
+          }
+        },
+        {
+          "name": "Setup de techos",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vigenciaId\": 1,\n  \"techos\": [\n    { \"organismoId\": 1, \"montoAsignado\": 4500000000 },\n    { \"organismoId\": 2, \"montoAsignado\": 2800000000 }\n  ]\n}"
+            },
+            "url": { "raw": "{{base_url}}/presupuesto/setup", "host": ["{{base_url}}"], "path": ["presupuesto", "setup"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Viabilización",
+      "item": [
+        {
+          "name": "Concepto técnico (VIABLE)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"concepto\": \"VIABLE\",\n  \"observaciones\": \"El proyecto cumple con los requisitos técnicos.\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/viabilizacion/1/tecnica", "host": ["{{base_url}}"], "path": ["viabilizacion", "1", "tecnica"] }
+          }
+        },
+        {
+          "name": "Concepto financiero (VIABLE)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"concepto\": \"VIABLE\",\n  \"valorViabilizado\": 44000000,\n  \"observaciones\": \"Proyecto financieramente viable.\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/viabilizacion/1/financiera", "host": ["{{base_url}}"], "path": ["viabilizacion", "1", "financiera"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reportes",
+      "item": [
+        {
+          "name": "Rendición de cuentas",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reportes/rendicion-cuentas",
+              "query": [
+                { "key": "organismo", "value": "", "disabled": true },
+                { "key": "vigencia", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Exportar Excel",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" }
+            ],
+            "url": { "raw": "{{base_url}}/reportes/export/excel", "host": ["{{base_url}}"], "path": ["reportes", "export", "excel"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Listar parámetros",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" }
+            ],
+            "url": { "raw": "{{base_url}}/admin/parametros", "host": ["{{base_url}}"], "path": ["admin", "parametros"] }
+          }
+        },
+        {
+          "name": "Audit Log",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/audit-log?page=1&limit=50",
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catálogos",
+      "item": [
+        {
+          "name": "Líneas PISCC",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" }
+            ],
+            "url": { "raw": "{{base_url}}/catalogos/lineas-piscc" }
+          }
+        },
+        {
+          "name": "Indicadores proyecto 24176",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/catalogos/indicadores?proyectoInversion=24176",
+              "query": [{ "key": "proyectoInversion", "value": "24176" }]
+            }
+          }
+        },
+        {
+          "name": "Organismos",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" },
+              { "key": "X-API-Key", "value": "{{api_key}}" }
+            ],
+            "url": { "raw": "{{base_url}}/catalogos/organismos" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "http://localhost:3333/health" }
+      }
+    }
+  ]
+}

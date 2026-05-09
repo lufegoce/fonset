@@ -1,0 +1,78 @@
+version: '3.9'
+
+services:
+  postgres_qa:
+    image: postgres:16-alpine
+    container_name: fonset_postgres_qa
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-fonset_db_qa}
+      POSTGRES_USER: ${DB_USER:-fonset_user_qa}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data_qa:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-fonset_user_qa}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - fonset_qa_net
+
+  backend_qa:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.backend
+    container_name: fonset_backend_qa
+    restart: unless-stopped
+    depends_on:
+      postgres_qa:
+        condition: service_healthy
+    environment:
+      NODE_ENV: qa
+      PORT: 3333
+      DB_HOST: postgres_qa
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-fonset_db_qa}
+      DB_USER: ${DB_USER:-fonset_user_qa}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRY: ${JWT_EXPIRY:-8h}
+      API_KEY_SECRET: ${API_KEY_SECRET}
+      APP_KEY: ${APP_KEY}
+      BCRYPT_ROUNDS: 12
+      FRONTEND_URL: ${FRONTEND_URL_QA}
+      UPLOAD_PATH: /app/uploads
+      MAX_FILE_SIZE_MB: 10
+      RATE_LIMIT_GENERAL: 100
+      RATE_LIMIT_AUTH: 20
+      RATE_LIMIT_WINDOW_MS: 60000
+      LOG_LEVEL: info
+    volumes:
+      - uploads_data_qa:/app/uploads
+    networks:
+      - fonset_qa_net
+
+  frontend_qa:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.frontend
+      args:
+        VITE_API_URL: ${BACKEND_URL_QA:-http://backend_qa:3333}
+    container_name: fonset_frontend_qa
+    restart: unless-stopped
+    depends_on:
+      - backend_qa
+    ports:
+      - '80:80'
+      - '443:443'
+    networks:
+      - fonset_qa_net
+
+volumes:
+  postgres_data_qa:
+  uploads_data_qa:
+
+networks:
+  fonset_qa_net:
+    driver: bridge

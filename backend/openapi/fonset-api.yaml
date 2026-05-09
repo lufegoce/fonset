@@ -1,0 +1,547 @@
+openapi: 3.0.3
+info:
+  title: FONSET API — Fondo de Seguridad y Convivencia Ciudadana
+  description: |
+    API REST para la gestión del FONSET — Secretaría de Seguridad, Alcaldía de Medellín.
+
+    ## Autenticación
+    Todos los endpoints protegidos requieren:
+    - Header `Authorization: Bearer <jwt>`
+    - Header `X-API-Key: <api_key>`
+
+    ## Estándares
+    Conforme a DE-GTIC-043, DE-GTIC-045 y Arquitectura iCloud SID de la
+    Secretaría de Innovación Digital de la Alcaldía de Medellín.
+  version: 1.0.0
+  contact:
+    name: Secretaría de Seguridad — Alcaldía de Medellín
+    email: fonset@medellin.gov.co
+
+servers:
+  - url: http://localhost:3333/api/v1
+    description: Desarrollo local
+  - url: https://fonset-qa.medellin.gov.co/api/v1
+    description: Ambiente QA
+
+tags:
+  - name: Auth
+  - name: Proyectos
+  - name: Presupuesto
+  - name: Viabilización
+  - name: Contractual
+  - name: Reportes
+  - name: Admin
+  - name: Catálogos
+
+security:
+  - bearerAuth: []
+  - apiKeyAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: admin@fonset.medellin.gov.co
+        password:
+          type: string
+          format: password
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/UserSummary'
+
+    UserSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        email:
+          type: string
+        rol:
+          type: string
+          enum: [ADMIN, RADICADOR, VIABILIZADOR_TECNICO, VIABILIZADOR_FINANCIERO, SUPERVISOR_CONTRACTUAL, DIRECTIVO]
+        organismoId:
+          type: integer
+          nullable: true
+
+    Proyecto:
+      type: object
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        numeroRadicado:
+          type: string
+          nullable: true
+          example: RAD-2026-0001
+        estado:
+          type: string
+          enum: [BORRADOR, RADICADO, VIABLE_TECNICO, VIABLE_FINANCIERO, COMITE, CONTRATADO, ENTREGADO, DEVUELTO]
+        valorSolicitado:
+          type: number
+        valorViabilizado:
+          type: number
+          nullable: true
+        valorContratado:
+          type: number
+          nullable: true
+        organismo:
+          type: object
+          properties:
+            id:
+              type: integer
+            nombre:
+              type: string
+        fechaRadicacion:
+          type: string
+          format: date-time
+          nullable: true
+
+    BienServicio:
+      type: object
+      required: [categoria, necesidadGeneral, necesidadEspecifica, valorUnitario, cantidad]
+      properties:
+        categoria:
+          type: string
+          example: Equipos de Cómputo
+        necesidadGeneral:
+          type: string
+        necesidadEspecifica:
+          type: string
+        valorUnitario:
+          type: number
+        cantidad:
+          type: integer
+
+    DashboardResponse:
+      type: object
+      properties:
+        vigencia:
+          type: object
+        totales:
+          type: object
+          properties:
+            techoTotal:
+              type: number
+            totalRadicado:
+              type: number
+            totalViabilizado:
+              type: number
+            totalContratado:
+              type: number
+        distribución:
+          type: array
+          items:
+            type: object
+            properties:
+              organismo:
+                type: string
+              montoAsignado:
+                type: number
+              pctEjecucion:
+                type: integer
+
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+
+    Pagination:
+      type: object
+      properties:
+        meta:
+          type: object
+          properties:
+            total:
+              type: integer
+            perPage:
+              type: integer
+            currentPage:
+              type: integer
+            lastPage:
+              type: integer
+
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Iniciar sesión
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login exitoso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Credenciales inválidas
+        '429':
+          description: Cuenta bloqueada por múltiples intentos fallidos
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Obtener usuario autenticado
+      responses:
+        '200':
+          description: Datos del usuario actual
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSummary'
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Cerrar sesión
+      responses:
+        '200':
+          description: Sesión cerrada
+
+  /proyectos:
+    get:
+      tags: [Proyectos]
+      summary: Listar proyectos
+      parameters:
+        - name: organismo
+          in: query
+          schema:
+            type: integer
+        - name: estado
+          in: query
+          schema:
+            type: string
+        - name: vigencia
+          in: query
+          schema:
+            type: integer
+        - name: linea
+          in: query
+          schema:
+            type: integer
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Lista paginada de proyectos
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Pagination'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Proyecto'
+
+    post:
+      tags: [Proyectos]
+      summary: Crear proyecto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, organismoId, vigenciaId]
+              properties:
+                nombre:
+                  type: string
+                organismoId:
+                  type: integer
+                vigenciaId:
+                  type: integer
+                comunas:
+                  type: array
+                  items:
+                    type: integer
+                lineasIds:
+                  type: array
+                  items:
+                    type: integer
+                bienesServicios:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/BienServicio'
+      responses:
+        '201':
+          description: Proyecto creado
+
+  /proyectos/{id}:
+    get:
+      tags: [Proyectos]
+      summary: Obtener detalle del proyecto
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Detalle del proyecto
+
+    put:
+      tags: [Proyectos]
+      summary: Actualizar proyecto (solo en BORRADOR)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Proyecto actualizado
+
+  /proyectos/{id}/radicar:
+    post:
+      tags: [Proyectos]
+      summary: Radicar formalmente el proyecto
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Proyecto radicado con número de radicado generado
+
+  /proyectos/{id}/timeline:
+    get:
+      tags: [Proyectos]
+      summary: Línea de tiempo del ciclo de vida del proyecto
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Timeline del proyecto
+
+  /presupuesto/dashboard:
+    get:
+      tags: [Presupuesto]
+      summary: Dashboard presupuestal con semáforos
+      parameters:
+        - name: vigenciaId
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Datos del dashboard
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardResponse'
+
+  /presupuesto/importar-sap:
+    post:
+      tags: [Presupuesto]
+      summary: Importar datos desde SAP
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                archivo:
+                  type: string
+                  format: binary
+                vigenciaId:
+                  type: integer
+      responses:
+        '201':
+          description: Importación iniciada
+
+  /presupuesto/setup:
+    post:
+      tags: [Presupuesto]
+      summary: Configurar distribución de techos por organismo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                vigenciaId:
+                  type: integer
+                techos:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      organismoId:
+                        type: integer
+                      montoAsignado:
+                        type: number
+      responses:
+        '200':
+          description: Distribución actualizada
+
+  /viabilizacion/{proyectoId}/tecnica:
+    post:
+      tags: [Viabilización]
+      summary: Registrar concepto técnico (solo VIABILIZADOR_TECNICO)
+      parameters:
+        - name: proyectoId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [concepto]
+              properties:
+                concepto:
+                  type: string
+                  enum: [VIABLE, NO_VIABLE]
+                observaciones:
+                  type: string
+      responses:
+        '200':
+          description: Concepto registrado
+
+  /viabilizacion/{proyectoId}/financiera:
+    post:
+      tags: [Viabilización]
+      summary: Registrar concepto financiero (solo VIABILIZADOR_FINANCIERO)
+      parameters:
+        - name: proyectoId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Concepto registrado
+
+  /reportes/rendicion-cuentas:
+    get:
+      tags: [Reportes]
+      summary: Reporte de rendición de cuentas
+      parameters:
+        - name: organismo
+          in: query
+          schema:
+            type: integer
+        - name: vigencia
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Datos del reporte
+
+  /reportes/export/excel:
+    get:
+      tags: [Reportes]
+      summary: Exportar reporte en Excel
+      responses:
+        '200':
+          description: Archivo Excel
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+
+  /admin/parametros:
+    get:
+      tags: [Admin]
+      summary: Listar parámetros del sistema
+      responses:
+        '200':
+          description: Lista de parámetros
+
+  /admin/usuarios:
+    get:
+      tags: [Admin]
+      summary: Listar usuarios
+      responses:
+        '200':
+          description: Lista de usuarios
+
+    post:
+      tags: [Admin]
+      summary: Crear usuario
+      responses:
+        '201':
+          description: Usuario creado
+
+  /admin/audit-log:
+    get:
+      tags: [Admin]
+      summary: Consultar log de auditoría (solo lectura, inmutable)
+      parameters:
+        - name: fecha_desde
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: fecha_hasta
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: usuario
+          in: query
+          schema:
+            type: integer
+        - name: accion
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Registros de auditoría
