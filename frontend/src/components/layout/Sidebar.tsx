@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import {
-  LayoutDashboard, FolderOpen, DollarSign, CheckSquare,
-  FileText, BarChart2, Settings, ChevronLeft, ChevronRight, Shield
+  LayoutDashboard, FolderOpen, DollarSign,
+  BarChart2, Settings, ChevronLeft, ChevronRight, Shield
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 

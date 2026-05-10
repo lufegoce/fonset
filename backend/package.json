@@ -5,27 +5,26 @@
   "type": "module",
   "license": "UNLICENSED",
   "scripts": {
-    "start": "node bin/server.js",
-    "dev": "node ace serve --watch",
-    "build": "node ace build",
+    "start": "node build/bin/server.js",
+    "build": "tsc",
+    "dev": "tsc && node build/bin/server.js",
     "lint": "eslint . --ext=.ts",
     "format": "prettier --write .",
     "type-check": "tsc --noEmit",
-    "test": "node ace test",
-    "test:coverage": "node ace test --coverage",
-    "migration:run": "node ace migration:run",
-    "migration:rollback": "node ace migration:rollback",
-    "db:seed": "node ace db:seed"
+    "migration:run": "tsc && node build/ace.js migration:run",
+    "migration:rollback": "tsc && node build/ace.js migration:rollback",
+    "db:seed": "tsc && node build/ace.js db:seed"
   },
   "imports": {
-    "#controllers/*": "./app/Controllers/*.js",
-    "#models/*": "./app/Models/*.js",
-    "#services/*": "./app/Services/*.js",
-    "#middleware/*": "./app/Middleware/*.js",
-    "#validators/*": "./app/Validators/*.js",
-    "#exceptions/*": "./app/Exceptions/*.js",
-    "#config/*": "./config/*.js",
-    "#database/*": "./database/*.js"
+    "#controllers/*": "./build/app/Controllers/*.js",
+    "#models/*": "./build/app/Models/*.js",
+    "#services/*": "./build/app/Services/*.js",
+    "#middleware/*": "./build/app/Middleware/*.js",
+    "#validators/*": "./build/app/Validators/*.js",
+    "#exceptions/*": "./build/app/Exceptions/*.js",
+    "#config/*": "./build/config/*.js",
+    "#database/*": "./build/database/*.js",
+    "#start/*": "./build/start/*.js"
   },
   "dependencies": {
     "@adonisjs/auth": "^9.3.0",
@@ -44,12 +43,16 @@
     "rate-limiter-flexible": "^5.0.3"
   },
   "devDependencies": {
+    "@adonisjs/assembler": "^7.8.2",
     "@adonisjs/eslint-config": "^2.0.0",
     "@adonisjs/prettier-config": "^1.4.0",
     "@adonisjs/tsconfig": "^1.4.0",
-    "@japa/assert": "^3.0.0",
     "@japa/api-client": "^2.0.3",
+    "@japa/assert": "^3.0.0",
     "@japa/runner": "^3.1.4",
+    "@swc-node/register": "^1.11.1",
+    "@swc/core": "^1.15.33",
+    "@swc/helpers": "^0.5.21",
     "@types/bcrypt": "^5.0.2",
     "@types/jsonwebtoken": "^9.0.6",
     "@types/luxon": "^3.4.2",
@@ -57,6 +60,8 @@
     "@types/node": "^22.0.0",
     "eslint": "^9.0.0",
     "prettier": "^3.3.3",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.21.0",
     "typescript": "~5.5.0"
   },
   "eslintConfig": {

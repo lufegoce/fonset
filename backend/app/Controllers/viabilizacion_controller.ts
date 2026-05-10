@@ -3,7 +3,6 @@ import Proyecto from '#models/proyecto'
 import ViabilizacionTecnica from '#models/viabilizacion_tecnica'
 import ViabilizacionFinanciera from '#models/viabilizacion_financiera'
 import SesionComite from '#models/sesion_comite'
-import TechoOrganismo from '#models/techo_organismo'
 import AuditLog from '#models/audit_log'
 
 export default class ViabilizacionController {
@@ -172,7 +171,7 @@ export default class ViabilizacionController {
     return response.ok({ mensaje: 'Proyecto devuelto' })
   }
 
-  private async liberarTecho(proyecto: Proyecto) {
+  private async liberarTecho(_proyecto: Proyecto) {
     // El techo no cambia en BD; el saldo disponible se calcula dinámicamente en el dashboard
   }
 }

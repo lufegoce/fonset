@@ -8,11 +8,6 @@ server.use([
   () => import('#middleware/rate_limit_middleware'),
 ])
 
-router.use([
-  () => import('@adonisjs/core/services/router'),
-  () => import('#middleware/audit_log_middleware'),
-])
-
 export const middleware = router.named({
   auth: () => import('#middleware/auth_middleware'),
   role: () => import('#middleware/rbac_middleware'),

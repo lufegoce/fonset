@@ -14,7 +14,7 @@ export default class AuthMiddleware {
     const token = authHeader.substring(7)
 
     try {
-      const payload = jwt.verify(token, env.get('JWT_SECRET')) as { sub: number; rol: string }
+      const payload = jwt.verify(token, env.get('JWT_SECRET')) as unknown as { sub: number; rol: string }
       const user = await User.find(payload.sub)
 
       if (!user || !user.activo) {

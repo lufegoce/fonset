@@ -4,7 +4,7 @@ import ExcelJS from 'exceljs'
 
 export default class ReportesController {
   async rendicionCuentas({ request, response }: HttpContext) {
-    const { organismo, vigencia, tipo } = request.qs()
+    const { organismo, vigencia } = request.qs()
 
     const query = db.from('proy_proyectos as p')
       .join('organismos as o', 'o.id', 'p.organismo_id')
@@ -96,14 +96,13 @@ export default class ReportesController {
     // PDF simple en texto (en producción usar Puppeteer con Docker)
     const { organismo, vigencia } = request.qs()
 
-    const datos = await db.from('proy_proyectos as p')
+    let query = db.from('proy_proyectos as p')
       .join('organismos as o', 'o.id', 'p.organismo_id')
       .select('p.numero_radicado', 'p.nombre', 'o.nombre as organismo', 'p.estado', 'p.valor_solicitado')
       .where('p.estado', '!=', 'BORRADOR')
-      .modify((q) => {
-        if (organismo) q.where('p.organismo_id', organismo)
-        if (vigencia) q.where('p.vigencia_id', vigencia)
-      })
+    if (organismo) query = query.where('p.organismo_id', organismo)
+    if (vigencia) query = query.where('p.vigencia_id', vigencia)
+    const datos = await query
 
     const html = `
       <!DOCTYPE html>
@@ -128,7 +127,7 @@ export default class ReportesController {
             <tr><th>Radicado</th><th>Proyecto</th><th>Organismo</th><th>Estado</th><th>Valor Solicitado</th></tr>
           </thead>
           <tbody>
-            ${datos.map((d) => `
+            ${datos.map((d: any) => `
               <tr>
                 <td>${d.numero_radicado ?? '-'}</td>
                 <td>${d.nombre}</td>

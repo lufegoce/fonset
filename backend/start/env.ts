@@ -20,7 +20,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   BCRYPT_ROUNDS: Env.schema.number.optional(),
 
   // CORS
-  FRONTEND_URL: Env.schema.string({ format: 'url' }),
+  FRONTEND_URL: Env.schema.string(),
 
   // Storage
   UPLOAD_PATH: Env.schema.string.optional(),

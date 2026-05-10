@@ -3,10 +3,9 @@ import { useParams, Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
 import api from '@/services/api'
-import type { Proyecto } from '@/types'
 import Badge from '@/components/Badge'
 import StatusTimeline from '@/components/StatusTimeline'
-import { formatCOP, formatDate } from '@/utils/format'
+import { formatCOP } from '@/utils/format'
 import { showToast } from '@/components/Toast'
 
 export default function ContractualPage() {

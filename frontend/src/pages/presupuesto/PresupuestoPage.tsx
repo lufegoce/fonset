@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Upload, RefreshCw } from 'lucide-react'
+import { Upload } from 'lucide-react'
 import api from '@/services/api'
 import type { DashboardData, VigenciaFiscal } from '@/types'
 import SemaforoBar from '@/components/SemaforoBar'

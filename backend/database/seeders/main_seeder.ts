@@ -70,10 +70,10 @@ export default class MainSeeder extends BaseSeeder {
       { nombre: 'Dr. Santiago Álvarez Zapata', email: 'directivo@fonset.medellin.gov.co', password_hash: passwordHash, rol: 'DIRECTIVO', organismo_id: null, activo: true },
     ]).returning('id')
 
-    const [uAdmin, uRadicador, uViabTec, uViabFin, uSupervisor] = usuarios.map((u: any) => u.id)
+    const [uAdmin, uRadicador] = usuarios.map((u: any) => u.id)
 
     // ─── Proyectos de ejemplo ─────────────────────────────────────────────
-    const proyectos = await db.table('proy_proyectos').insert([
+    await db.table('proy_proyectos').insert([
       {
         nombre: 'Dotación de motocicletas para patrullaje urbano MEVAL 2026',
         organismo_id: orgPolicia, vigencia_id: vigenciaId, radicador_id: uRadicador,

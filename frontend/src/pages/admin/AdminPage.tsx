@@ -252,7 +252,7 @@ function UsuariosTab({ qc }: { qc: ReturnType<typeof useQueryClient> }) {
 }
 
 // ─── Organismos ───────────────────────────────────────────────────────────────
-function OrganismosTab({ qc }: { qc: ReturnType<typeof useQueryClient> }) {
+function OrganismosTab(_: { qc: ReturnType<typeof useQueryClient> }) {
   const { data } = useQuery({
     queryKey: ['organismos-admin'],
     queryFn: () => api.get('/admin/organismos').then(r => r.data),

@@ -23,6 +23,7 @@ export interface User {
   rol: UserRol
   organismoId: number | null
   organismo?: { id: number; nombre: string } | null
+  activo: boolean
 }
 
 export interface Organismo {

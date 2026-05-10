@@ -50,7 +50,7 @@ export default class AuthController {
     const token = jwt.sign(
       { sub: user.id, rol: user.rol, email: user.email },
       env.get('JWT_SECRET'),
-      { expiresIn: (env.get('JWT_EXPIRY') ?? '8h') as string }
+      { expiresIn: '8h' }
     )
 
     return response.ok({

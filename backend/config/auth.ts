@@ -1,20 +1,6 @@
-import { defineConfig } from '@adonisjs/auth'
-import { tokensGuard, tokensUserProvider } from '@adonisjs/auth/access_tokens'
-
-const authConfig = defineConfig({
-  default: 'api',
-  guards: {
-    api: tokensGuard({
-      provider: tokensUserProvider({
-        tokens: 'accessTokens',
-        model: () => import('#models/user'),
-      }),
-    }),
-  },
-})
-
-export default authConfig
-
-declare module '@adonisjs/auth/types' {
-  export interface Authenticators extends InferAuthenticators<typeof authConfig> {}
+// FONSET usa JWT manual (jsonwebtoken) — no usa el guard de AdonisJS Auth
+// Este archivo existe para satisfacer el auth_provider pero no configura guards
+export default {
+  default: 'jwt',
+  guards: {},
 }
