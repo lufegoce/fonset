@@ -1,0 +1,14 @@
+{
+  "name": "meritolab",
+  "private": true,
+  "packageManager": "pnpm@9.0.0",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "test": "turbo test",
+    "lint": "turbo lint",
+    "db:migrate": "for f in database/migrations/*.sql; do psql \"$DATABASE_URL\" -f \"$f\"; done",
+    "db:seed": "psql \"$DATABASE_URL\" -f database/seeds/seed_dev.sql"
+  },
+  "devDependencies": { "turbo": "^1.13.0" }
+}

@@ -1,0 +1,61 @@
+openapi: 3.1.0
+info:
+  title: MeritoLab REST API
+  version: 0.1.0
+  description: >
+    Superficie REST de MeritoLab: webhooks de pasarelas de pago y API abierta
+    para que terceros integren simulacros. Todo lo demás es GraphQL
+    (apps/api/src/graphql/schema.graphql).
+servers:
+  - url: https://api.meritolab.co/v1
+security:
+  - apiKey: []
+paths:
+  /webhooks/stripe:
+    post:
+      summary: Webhook Stripe (firma stripe-signature, idempotente)
+      security: []
+      responses:
+        '200': { description: Evento recibido }
+        '401': { description: Firma inválida }
+  /webhooks/mercadopago:
+    post:
+      summary: Webhook Mercado Pago (firma x-signature, idempotente)
+      security: []
+      responses:
+        '200': { description: Evento recibido }
+        '401': { description: Firma inválida }
+  /open/exams:
+    get:
+      summary: Lista simulacros disponibles para integración (scope exams:read)
+      parameters:
+        - { name: convocatoria, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: Simulacros publicados
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Exam' }
+  /open/attempts:
+    post:
+      summary: Inicia un intento en nombre de un usuario externo (scope attempts:write)
+      responses:
+        '201': { description: Intento creado con URL embebible }
+        '429': { description: Rate limit del API client excedido }
+components:
+  securitySchemes:
+    apiKey:
+      type: http
+      scheme: bearer
+      description: API key de api_clients (prefijo ml_live_...), scopes y rate limit por cliente.
+  schemas:
+    Exam:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string }
+        title: { type: string }
+        mode: { type: string, enum: [PRACTICA, EXAMEN_REAL, MICROLEARNING, DIAGNOSTICO] }
+        questionCount: { type: integer }

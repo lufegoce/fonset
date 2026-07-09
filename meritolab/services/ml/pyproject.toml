@@ -1,0 +1,19 @@
+[project]
+name = "meritolab-ml"
+version = "0.1.0"
+description = "Servicio de predicción de aprobación (FastAPI + scikit-learn)"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "scikit-learn>=1.4",
+    "joblib>=1.3",
+    "numpy>=1.26",
+    "mangum>=0.17",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.3"]
+
+[tool.ruff]
+line-length = 100
