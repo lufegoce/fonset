@@ -1,0 +1,35 @@
+# Entorno de desarrollo local — espejo de la infraestructura gestionada.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: meritolab
+      POSTGRES_PASSWORD: meritolab
+      POSTGRES_DB: meritolab
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meritolab"]
+      interval: 5s
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  elasticsearch:
+    image: elasticsearch:8.13.0
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports: ["9200:9200"]
+
+  ml:
+    build: ./services/ml
+    ports: ["8000:8000"]
+    environment:
+      ML_SERVICE_TOKEN: dev-token
+      MODEL_PATH: model/pass_predictor.joblib
+
+volumes:
+  pgdata:

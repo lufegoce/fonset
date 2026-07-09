@@ -1,0 +1,377 @@
+# ============================================================================
+# MeritoLab — Esquema GraphQL (schema-first, servido por NestJS + Apollo)
+# Los webhooks de pagos y la API abierta para terceros van por REST
+# (ver payments.controller.ts y open-api/), todo lo demás por GraphQL.
+# ============================================================================
+
+scalar DateTime
+scalar JSON
+scalar UUID
+
+# ---------------------------------------------------------------------------
+# Enums (espejo de los enums de PostgreSQL)
+# ---------------------------------------------------------------------------
+enum UserRole { STUDENT EDITOR MODERATOR ADMIN }
+enum QuestionDifficulty { BASICA MEDIA ALTA }
+enum ExamMode { PRACTICA EXAMEN_REAL MICROLEARNING DIAGNOSTICO }
+enum AttemptStatus { IN_PROGRESS SUBMITTED EXPIRED ABANDONED }
+enum PlanInterval { WEEKLY MONTHLY QUARTERLY ANNUAL }
+enum SubscriptionStatus { TRIALING ACTIVE PAST_DUE CANCELED EXPIRED }
+enum LeaderboardPeriod { WEEKLY MONTHLY ALL_TIME }
+
+# ---------------------------------------------------------------------------
+# Cuentas
+# ---------------------------------------------------------------------------
+type User {
+  id: UUID!
+  email: String
+  role: UserRole!
+  profile: Profile!
+  stats: UserStats!
+  subscription: Subscription
+  achievements: [UserAchievement!]!
+  createdAt: DateTime!
+}
+
+type Profile {
+  displayName: String!
+  avatarUrl: String
+  bio: String
+  targetEntity: String
+  targetExamDate: DateTime
+  locale: String!
+  accessibility: JSON!
+}
+
+type UserStats {
+  xpTotal: Int!
+  currentStreakDays: Int!
+  longestStreakDays: Int!
+  questionsAnswered: Int!
+  questionsCorrect: Int!
+  accuracyPct: Float!
+  examsCompleted: Int!
+  communityScore: Int!
+}
+
+# ---------------------------------------------------------------------------
+# Taxonomía y banco de preguntas
+# ---------------------------------------------------------------------------
+type Convocatoria {
+  id: UUID!
+  slug: String!
+  name: String!
+  entity: String!
+  examDate: DateTime
+  competencias: [Competencia!]!
+}
+
+type Competencia {
+  id: UUID!
+  slug: String!
+  name: String!
+  weightPct: Float!
+  temas: [Tema!]!
+}
+
+type Tema {
+  id: UUID!
+  name: String!
+  legalRefs: [String!]!
+}
+
+type Question {
+  id: UUID!
+  body: String!
+  contextText: String
+  difficulty: QuestionDifficulty!
+  tema: Tema!
+  options: [QuestionOption!]!
+  # explanation/legalBasis solo se exponen DESPUÉS de responder (resolver lo controla)
+  explanation: String
+  legalBasis: JSON
+}
+
+type QuestionOption {
+  id: UUID!
+  label: String!
+  body: String!
+  # isCorrect / rationale nunca se exponen antes de responder
+}
+
+# ---------------------------------------------------------------------------
+# Exámenes e intentos
+# ---------------------------------------------------------------------------
+type Exam {
+  id: UUID!
+  slug: String!
+  title: String!
+  description: String
+  mode: ExamMode!
+  durationMin: Int
+  questionCount: Int!
+  isPremium: Boolean!
+  convocatoria: Convocatoria!
+}
+
+type Attempt {
+  id: UUID!
+  exam: Exam!
+  status: AttemptStatus!
+  mode: ExamMode!
+  startedAt: DateTime!
+  deadlineAt: DateTime
+  submittedAt: DateTime
+  scorePct: Float
+  perCompetencia: JSON
+  answers: [Answer!]!
+  # Preguntas en el orden fijado del examen; en EXAMEN_REAL solo se sirven
+  # mientras el intento está IN_PROGRESS y antes de deadlineAt.
+  questions: [Question!]!
+}
+
+type Answer {
+  id: UUID!
+  question: Question!
+  selectedOptionId: UUID
+  isCorrect: Boolean
+  timeSpentMs: Int
+  aiExplanation: AiExplanation
+}
+
+"""Respuesta inmediata al responder: corrección + tutor IA en tiempo real."""
+type AnswerFeedback {
+  answer: Answer!
+  correctOptionId: UUID!
+  staticExplanation: String!      # fundamento redactado por el equipo editorial
+  legalBasis: JSON!               # [{norma, articulo, url}]
+  aiExplanation: AiExplanation    # generada/cacheada; null si el modelo aún responde (usar subscription)
+  xpEarned: Int!
+  unlockedAchievements: [Achievement!]!
+}
+
+type AiExplanation {
+  id: UUID!
+  content: String!                # markdown: fundamento legal + ejemplo práctico
+  model: String!
+  upvotes: Int!
+  downvotes: Int!
+}
+
+# ---------------------------------------------------------------------------
+# Gamificación
+# ---------------------------------------------------------------------------
+type Achievement {
+  id: UUID!
+  slug: String!
+  name: String!
+  description: String!
+  icon: String!
+  xpReward: Int!
+}
+
+type UserAchievement {
+  achievement: Achievement!
+  unlockedAt: DateTime!
+  seen: Boolean!
+}
+
+type LeaderboardEntry {
+  rank: Int!
+  displayName: String!
+  avatarUrl: String
+  score: Int!
+  isCurrentUser: Boolean!
+}
+
+# ---------------------------------------------------------------------------
+# Analítica y predicción
+# ---------------------------------------------------------------------------
+type PerformanceStats {
+  accuracyByCompetencia: JSON!    # {"funcionales": 0.72, ...}
+  accuracyTrend: [TrendPoint!]!   # serie temporal para gráficos
+  avgTimePerQuestionMs: Int!
+  coveragePct: Float!             # % del temario ya practicado
+  percentileVsPeers: Float!
+}
+
+type TrendPoint { date: DateTime!, value: Float! }
+
+type Prediction {
+  passProbability: Float!
+  confidence: Float
+  weakAreas: [WeakArea!]!
+  recommendations: [Recommendation!]!
+  modelVersion: String!
+  createdAt: DateTime!
+}
+
+type WeakArea { competencia: Competencia!, gap: Float! }
+type Recommendation { title: String!, reason: String!, examId: UUID, temaId: UUID }
+
+# ---------------------------------------------------------------------------
+# Suscripciones y pagos (la mutación crea checkout; el webhook REST confirma)
+# ---------------------------------------------------------------------------
+type Plan {
+  id: UUID!
+  slug: String!
+  name: String!
+  interval: PlanInterval!
+  priceCop: Int!
+  features: [String!]!
+}
+
+type Subscription {
+  id: UUID!
+  plan: Plan!
+  status: SubscriptionStatus!
+  currentPeriodEnd: DateTime!
+  cancelAtPeriodEnd: Boolean!
+}
+
+type CheckoutSession {
+  provider: String!
+  checkoutUrl: String!            # URL de Stripe Checkout o Mercado Pago
+  expiresAt: DateTime!
+}
+
+# ---------------------------------------------------------------------------
+# Comunidad
+# ---------------------------------------------------------------------------
+type ForumThread {
+  id: UUID!
+  title: String!
+  body: String!
+  author: PublicProfile!
+  competencia: Competencia!
+  question: Question
+  isResolved: Boolean!
+  replyCount: Int!
+  replies(first: Int = 20, after: String): ForumReplyConnection!
+  createdAt: DateTime!
+}
+
+type ForumReply {
+  id: UUID!
+  body: String!
+  author: PublicProfile!
+  isAccepted: Boolean!
+  upvotes: Int!
+  createdAt: DateTime!
+}
+
+type PublicProfile { displayName: String!, avatarUrl: String, communityScore: Int! }
+
+type ForumReplyConnection { edges: [ForumReply!]!, pageInfo: PageInfo! }
+type PageInfo { endCursor: String, hasNextPage: Boolean! }
+
+# ---------------------------------------------------------------------------
+# Microlearning
+# ---------------------------------------------------------------------------
+type DailyPill {
+  id: UUID!
+  title: String!
+  summary: String!
+  questions: [Question!]!
+  completed: Boolean!
+  scorePct: Float
+}
+
+# ===========================================================================
+# Queries
+# ===========================================================================
+type Query {
+  me: User!
+
+  convocatorias(activeOnly: Boolean = true): [Convocatoria!]!
+  exams(convocatoriaId: UUID, mode: ExamMode, premiumOnly: Boolean): [Exam!]!
+  exam(slug: String!): Exam
+
+  attempt(id: UUID!): Attempt!
+  myAttempts(first: Int = 10, after: String): [Attempt!]!
+
+  """Búsqueda full-text de preguntas (Elasticsearch) — solo enunciados públicos."""
+  searchQuestions(query: String!, competenciaId: UUID, first: Int = 20): [Question!]!
+
+  myStats(convocatoriaId: UUID!): PerformanceStats!
+  myPrediction(convocatoriaId: UUID!): Prediction
+
+  leaderboard(competenciaId: UUID, period: LeaderboardPeriod = WEEKLY, first: Int = 50): [LeaderboardEntry!]!
+  achievements: [Achievement!]!
+
+  plans: [Plan!]!
+
+  forumThreads(competenciaId: UUID!, first: Int = 20, after: String): [ForumThread!]!
+  forumThread(id: UUID!): ForumThread
+
+  todayPill: DailyPill
+}
+
+# ===========================================================================
+# Mutations
+# ===========================================================================
+type Mutation {
+  # --- intentos ---
+  startAttempt(examId: UUID!): Attempt!
+  """
+  Responde una pregunta. En modo PRACTICA/MICROLEARNING devuelve feedback
+  completo con tutor IA al instante; en EXAMEN_REAL el feedback llega solo
+  al enviar (los campos de explicación vienen null).
+  """
+  answerQuestion(attemptId: UUID!, questionId: UUID!, optionId: UUID!, timeSpentMs: Int): AnswerFeedback!
+  submitAttempt(attemptId: UUID!): Attempt!
+
+  """Pide (o re-genera) la explicación del tutor IA para una respuesta dada."""
+  requestAiExplanation(questionId: UUID!, optionId: UUID!): AiExplanation!
+  rateAiExplanation(explanationId: UUID!, helpful: Boolean!): AiExplanation!
+
+  # --- cuenta ---
+  updateProfile(input: UpdateProfileInput!): Profile!
+  markAchievementsSeen(ids: [UUID!]!): Boolean!
+  """Derecho al olvido (Ley 1581/2012): anonimiza PII, conserva agregados."""
+  requestAccountDeletion: Boolean!
+
+  # --- pagos ---
+  createCheckout(planSlug: String!, provider: String!): CheckoutSession!
+  cancelSubscription(atPeriodEnd: Boolean = true): Subscription!
+
+  # --- comunidad ---
+  createThread(input: CreateThreadInput!): ForumThread!
+  replyToThread(threadId: UUID!, body: String!): ForumReply!
+  voteReply(replyId: UUID!, value: Int!): ForumReply!
+  acceptReply(replyId: UUID!): ForumReply!
+}
+
+input UpdateProfileInput {
+  displayName: String
+  bio: String
+  targetEntity: String
+  targetExamDate: DateTime
+  locale: String
+  accessibility: JSON
+}
+
+input CreateThreadInput {
+  competenciaId: UUID!
+  questionId: UUID
+  title: String!
+  body: String!
+}
+
+# ===========================================================================
+# Subscriptions (WebSocket) — streaming del tutor IA y eventos en vivo
+# ===========================================================================
+type GqlSubscription {
+  """Tokens del tutor IA en streaming mientras el modelo genera la explicación."""
+  aiExplanationStream(questionId: UUID!, optionId: UUID!): AiExplanationChunk!
+  """Cambios de posición en el leaderboard en vivo (Redis pub/sub)."""
+  leaderboardUpdated(competenciaId: UUID): [LeaderboardEntry!]!
+}
+
+type AiExplanationChunk { delta: String!, done: Boolean!, explanationId: UUID }
+
+schema {
+  query: Query
+  mutation: Mutation
+  subscription: GqlSubscription
+}

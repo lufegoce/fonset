@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Alto contraste (accesibilidad): activado desde el perfil del usuario */
+:root[data-contrast='high'] {
+  --tw-prose-body: #000;
+  filter: contrast(1.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
